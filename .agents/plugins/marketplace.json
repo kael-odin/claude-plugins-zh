@@ -1450,24 +1450,6 @@
       }
     },
     {
-      "name": "convex",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/get-convex/convex-backend-skill.git",
-        "sha": "6ca54f6e2e7582812187b8a5a4783fb4dff52692"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "数据库",
-      "interface": {
-        "shortDescription": "官方 Convex 插件，面向 Claude Code",
-        "longDescription": "官方 Convex 插件，面向 Claude Code，内置 Convex 技能、用于编写代码的 convex-expert 子代理、运行时错误监控器，以及用于后端开发、schema 设计、实时功能、认证、文件存储、定时任务和 AI 代理的 MCP 访问。",
-        "category": "数据库"
-      }
-    },
-    {
       "name": "crowdsec",
       "source": {
         "source": "url",

@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-11-25T14:51:26-08:00",
+  "generatedAt": "2026-11-30T17:16:56-08:00",
   "upstream": {
     "repo": "https://github.com/anthropics/claude-plugins-official",
-    "sha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e",
+    "sha": "d9e78ca5fbf5333a08959c6a0f0ae8cdda83c938",
     "license": "Apache-2.0"
   },
   "marketplace": {
     "name": "kael-odin-plugins-zh",
     "description": "Claude Code 官方插件目录 · 中文版 — 自动同步 anthropics/claude-plugins-official，315 个插件的中文介绍与中文分类，插件源码保持逐字不动（Apache-2.0）。"
   },
-  "total": 317,
-  "zhDescriptions": 312,
+  "total": 316,
+  "zhDescriptions": 311,
   "byKind": {
     "git-subdir": 98,
     "in-repo": 55,
-    "url": 163,
+    "url": 162,
     "command": 1
   },
   "plugins": [
@@ -977,18 +977,6 @@
       "kind": "in-repo",
       "repo": null,
       "icon": "appicons/context7.png"
-    },
-    {
-      "name": "convex",
-      "category": "database",
-      "categoryZh": "数据库",
-      "descriptionZh": "官方 Convex 插件，面向 Claude Code，内置 Convex 技能、用于编写代码的 convex-expert 子代理、运行时错误监控器，以及用于后端开发、schema 设计、实时功能、认证、文件存储、定时任务和 AI 代理的 MCP 访问。",
-      "descriptionEn": "Official Convex plugin for Claude Code with bundled Convex skills, the convex-expert subagent for code-writing, a runtime-error monitor, and MCP access for backend development, schema design, real-time features, auth, file storage, scheduled jobs, and AI agents.",
-      "author": "Convex",
-      "homepage": "https://github.com/get-convex/convex-backend-skill",
-      "kind": "url",
-      "repo": null,
-      "icon": "appicons/convex.png"
     },
     {
       "name": "crowdsec",
