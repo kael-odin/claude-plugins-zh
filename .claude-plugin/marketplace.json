@@ -72,11 +72,13 @@
       "description": "Agentforce 代理开发生命周期——编写、发现、搭建脚手架、部署、测试和优化 .agent 文件",
       "category": "developer-tools",
       "source": {
-        "source": "url",
-        "url": "https://github.com/SalesforceAIResearch/agentforce-adlc.git",
-        "sha": "09bf1539d41f9ff355ba3eb5d05d4a75813423bb"
+        "source": "git-subdir",
+        "url": "https://github.com/forcedotcom/sf-skills.git",
+        "path": "plugins/builder/agentforce-adlc",
+        "ref": "main",
+        "sha": "4bbae5c421e51b40e4169afa72c4496372a602a7"
       },
-      "homepage": "https://github.com/SalesforceAIResearch/agentforce-adlc",
+      "homepage": "https://github.com/forcedotcom/sf-skills/tree/main/plugins/builder/agentforce-adlc",
       "icon": "https://kael-odin.github.io/claude-plugins-zh/appicons/agentforce-adlc.png"
     },
     {
@@ -2661,7 +2663,7 @@
         "url": "https://github.com/mondaycom/mcp.git",
         "path": "plugins/monday-crm",
         "ref": "master",
-        "sha": "8fdc0b4af07a4b7e1059ca3f8320d64968737b8e"
+        "sha": "1261f96cd447d814107ef3496341502c9486d53d"
       },
       "homepage": "https://monday.com",
       "icon": "https://kael-odin.github.io/claude-plugins-zh/appicons/monday-crm.png"
@@ -3711,7 +3713,7 @@
     {
       "name": "security-guidance",
       "description": "针对 Claude 生成代码的安全审查。编辑时基于模式的告警，Stop 时由 LLM 驱动的 diff 审查，以及一个 agentic commit 审查器，可捕获注入、XSS、SSRF、硬编码密钥以及其他 25+ 类漏洞。",
-      "version": "2.0.21",
+      "version": "2.0.23",
       "author": {
         "name": "Anthropic",
         "email": "support@anthropic.com"

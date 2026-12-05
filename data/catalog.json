@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-02T16:28:09-05:00",
+  "generatedAt": "2026-12-04T16:13:01-08:00",
   "upstream": {
     "repo": "https://github.com/anthropics/claude-plugins-official",
-    "sha": "e599fbcef8b361848e833ec5e3f5de10f450dac7",
+    "sha": "0222014ee4c005916dd3662a736fa3d0409b89ab",
     "license": "Apache-2.0"
   },
   "marketplace": {
@@ -12,9 +12,9 @@
   "total": 316,
   "zhDescriptions": 311,
   "byKind": {
-    "git-subdir": 98,
+    "git-subdir": 99,
     "in-repo": 55,
-    "url": 162,
+    "url": 161,
     "command": 1
   },
   "plugins": [
@@ -61,8 +61,8 @@
       "descriptionZh": "Agentforce 代理开发生命周期——编写、发现、搭建脚手架、部署、测试和优化 .agent 文件",
       "descriptionEn": "Agentforce Agent Development Life Cycle — author, discover, scaffold, deploy, test, and optimize .agent files",
       "author": null,
-      "homepage": "https://github.com/SalesforceAIResearch/agentforce-adlc",
-      "kind": "url",
+      "homepage": "https://github.com/forcedotcom/sf-skills/tree/main/plugins/builder/agentforce-adlc",
+      "kind": "git-subdir",
       "repo": null,
       "icon": "appicons/agentforce-adlc.png"
     },

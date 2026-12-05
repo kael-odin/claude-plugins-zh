@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-02T16:28:09-05:00",
-  "upstreamSha": "e599fbcef8b361848e833ec5e3f5de10f450dac7",
-  "filesChecked": 925,
-  "byteIdentical": 867,
+  "generatedAt": "2026-12-04T16:13:01-08:00",
+  "upstreamSha": "0222014ee4c005916dd3662a736fa3d0409b89ab",
+  "filesChecked": 937,
+  "byteIdentical": 879,
   "whitelistedChecked": 58,
   "ownedChecked": 1,
   "divergences": [],
