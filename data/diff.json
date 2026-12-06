@@ -1,14 +1,13 @@
 {
-  "from": "e599fbcef8b361848e833ec5e3f5de10f450dac7",
-  "to": "0222014ee4c005916dd3662a736fa3d0409b89ab",
-  "generatedAt": "2026-12-04T16:13:01-08:00",
+  "from": "0222014ee4c005916dd3662a736fa3d0409b89ab",
+  "to": "669039194fe272fe458c3c112cb6441b6dcc25a2",
+  "generatedAt": "2026-12-06T13:37:25+11:00",
   "firstSync": false,
   "plugins": {
-    "added": [
-      "security-guidance"
-    ],
+    "added": [],
     "modified": [
-      "security-guidance"
+      "claude-code-setup",
+      "project-artifact"
     ],
     "removed": []
   },
