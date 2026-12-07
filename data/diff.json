@@ -1,14 +1,11 @@
 {
-  "from": "0222014ee4c005916dd3662a736fa3d0409b89ab",
+  "from": "669039194fe272fe458c3c112cb6441b6dcc25a2",
   "to": "669039194fe272fe458c3c112cb6441b6dcc25a2",
   "generatedAt": "2026-12-06T13:37:25+11:00",
   "firstSync": false,
   "plugins": {
     "added": [],
-    "modified": [
-      "claude-code-setup",
-      "project-artifact"
-    ],
+    "modified": [],
     "removed": []
   },
   "files": {
