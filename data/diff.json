@@ -1,11 +1,15 @@
 {
   "from": "669039194fe272fe458c3c112cb6441b6dcc25a2",
-  "to": "669039194fe272fe458c3c112cb6441b6dcc25a2",
-  "generatedAt": "2026-12-06T13:37:25+11:00",
+  "to": "c089d18a459b7dbe7f9bef0b72051eff412c5f80",
+  "generatedAt": "2026-12-08T01:18:26Z",
   "firstSync": false,
   "plugins": {
-    "added": [],
-    "modified": [],
+    "added": [
+      "security-guidance"
+    ],
+    "modified": [
+      "security-guidance"
+    ],
     "removed": []
   },
   "files": {
