@@ -1116,11 +1116,11 @@ _COMMIT_DIFFSTAT_PATTERNS = [
 
 # Capture-group form of the [branch sha] pattern. Mirrors Claude Code's own
 # commit-id parsing, but tolerates spaces before the
-# sha (covers `[detached HEAD abc1234]`). 7–40 hex chars: git's abbrev floor
+# sha (covers `[detached HEAD abc1234]`). 7–64 hex chars: git's abbrev floor
 # through full sha; the abbrev resolves fine with `git show`. Anchored to
 # line-start so a `[hex]` in the commit subject (`[main abc] Revert [e38]`)
 # or trailing hook output isn't picked up and fed to `git show`.
-_COMMIT_SHA_RE = re.compile(r'^\[[^\]]*?\b([0-9a-f]{7,40})\]', re.MULTILINE)
+_COMMIT_SHA_RE = re.compile(r'^\[[^\]]*?\b([0-9a-f]{7,64})\]', re.MULTILINE)
 
 # Regex matching `git commit` commands, global options included (see below).
 #
@@ -1205,7 +1205,7 @@ _GIT_PUSH_RE = re.compile(
 # diffing — `git push origin other` while on a different branch would
 # otherwise diff the wrong range.
 _PUSH_RANGE_RE = re.compile(
-    r'^\s*\+?\s*([0-9a-f]{7,40})\.\.\.?([0-9a-f]{7,40})\s+(\S+)\s+->\s+\S+',
+    r'^\s*\+?\s*([0-9a-f]{7,64})\.\.\.?([0-9a-f]{7,64})\s+(\S+)\s+->\s+\S+',
     re.MULTILINE,
 )
 
@@ -2539,7 +2539,7 @@ def handle_commit_review_posttooluse(input_data):
             else "maybe" if _GIT_PUSH_RE.search(command) or _MAY_PUSH_VIA_GH_RE.search(command)
             else "no"))
 
-    # push-sweep state: record this commit as reviewed (full 40-hex sha) so a
+    # push-sweep state: record this commit as reviewed (full sha) so a
     # later `git push` can advance its diff base past it. Recorded only after a
     # review that got a verdict, whether or not it found anything. `shas` holds abbreviated refs from
     # `[branch sha]`; resolve to full so set-membership in the push-sweep is
@@ -2554,7 +2554,11 @@ def handle_commit_review_posttooluse(input_data):
             )
             if r.returncode == 0:
                 full_shas.append(r.stdout.decode("utf-8", errors="replace").strip())
-        _append_reviewed_shas(repo_root, full_shas, vulns_found=len(vulns or []))
+        if not pre_amend_sha or _covered_before_amend(
+                # A finding is not held back for the other review to end.
+                repo_root, pre_amend_sha,
+                0.0 if vulns else max(0.0, INFLIGHT_WAIT_S * 0.9 - _hook_spent_s())):
+            _append_reviewed_shas(repo_root, full_shas, vulns_found=len(vulns or []))
     except Exception:
         pass
     _diff_review_done(_diff_token)
@@ -2647,6 +2651,22 @@ def _pushed_beyond_commit_review(repo_root, push_range, bash_output):
         covered = _commit_review_candidates(bash_output, repo_root)[0]
     rest = [s for s in push_range if not any(s.startswith(c) for c in covered)]
     return _without_review(repo_root, rest)
+
+
+def _covered_before_amend(repo_root, sha, max_wait_s):
+    """Whether what an amend left as it was needs no review any more: `sha`,
+    the commit it replaced, was reviewed or held no source file."""
+    if sha in _reviewed_after_inflight(repo_root, [sha], max_wait_s)[0]:
+        return True
+    try:
+        r = subprocess.run(
+            [*GIT_CMD, "show", "-m", "--first-parent", "--format=", "--name-only", "-z",
+             "--no-renames", sha],
+            cwd=repo_root, capture_output=True, timeout=10)
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+    return r.returncode == 0 and not any(
+        _is_reviewable_source(p) for p in r.stdout.decode("utf-8", "replace").split("\0") if p)
 
 
 def _without_review(repo_root, shas):

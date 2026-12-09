@@ -104,6 +104,11 @@ GIT_CMD = [
     # A `git show` without a format takes format.pretty, whose %G? verifies
     # the signature too.
     "-c", "format.pretty=medium",
+    # See SAFE_GIT_CONFIG. Git before 2.31 does not read the variables that
+    # carry it.
+    "-c", "gc.auto=0",
+    "-c", "maintenance.auto=false",
+    "-c", "fetch.writeCommitGraph=false",
 ]
 
 # diff.ignoreSubmodules is a default that the repository's own settings for
@@ -119,6 +124,11 @@ SAFE_GIT_CONFIG = (
     ("log.showSignature", "false"),
     ("format.pretty", "medium"),
     ("safe.bareRepository", "explicit"),
+    # In a partial clone, a command that reads an object can start a fetch.
+    # A fetch ends with automatic maintenance, and may write a commit-graph.
+    ("gc.auto", "0"),
+    ("maintenance.auto", "false"),
+    ("fetch.writeCommitGraph", "false"),
 )
 
 # The hook's git runs in the background beside the session's own git. Without
@@ -1878,8 +1888,7 @@ def turn_commit_shas(repo_root, since, until, head_before=None):
     since = int(since)
     entries = []
     for line in r.stdout.decode("utf-8", errors="replace").split("\n"):
-        # 40 digits only: the reviewed record knows no SHA-256 ids.
-        m = re.match(r"([0-9a-f]{40}) HEAD@\{(\d+)\} commit(?! \((?:merge|cherry-pick)\))", line)
+        m = re.match(r"([0-9a-f]{40}(?:[0-9a-f]{24})?) HEAD@\{(\d+)\} commit(?! \((?:merge|cherry-pick)\))", line)
         if m and since <= int(m.group(2)) <= until:
             entries.append((m.group(1), int(m.group(2))))
     # Oldest match, as the turn itself can come back to where it started.
