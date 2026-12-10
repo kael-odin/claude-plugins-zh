@@ -1,7 +1,7 @@
 {
-  "from": "c089d18a459b7dbe7f9bef0b72051eff412c5f80",
-  "to": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2",
-  "generatedAt": "2026-12-09T07:17:53-08:00",
+  "from": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2",
+  "to": "6500559ac0c6b14675505d038eb7a42e96efadb8",
+  "generatedAt": "2026-12-10T09:23:32-08:00",
   "firstSync": false,
   "plugins": {
     "added": [
@@ -10,9 +10,13 @@
     "modified": [
       "security-guidance"
     ],
-    "removed": []
+    "removed": [
+      "security-guidance"
+    ]
   },
   "files": {
-    "removed": []
+    "removed": [
+      "plugins/security-guidance/tests/test_named_folders.py"
+    ]
   }
 }
