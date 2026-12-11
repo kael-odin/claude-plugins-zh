@@ -271,15 +271,15 @@ MORE_GOOD = [
     ("a.py", "KEY = os.environ[\"KEY\"]\njwt.encode(u, KEY)"),
     ("a.py", "ALG = \"HS256\"\njwt.encode(u, KEY, algorithm=ALG)"),
     ("a.py", "def make_password_field():\n    n = random.randint(1, 5)\n    return Field()"),
-    ("a.py", "hashlib.pbkdf2_hmac(\"sha256\", pw, salt, 600000)"),
+    ("a.py", "hashlib.pbkdf2_hmac(\"sha512\", pw, salt, 600000)"),
     ("a.ts", "jwt.sign(p, process.env.JWT_SECRET)"),
     ("a.ts", "const ALG = \"aes-256-gcm\";\ncreateCipheriv(ALG, key, iv)"),
     ("a.ts", "bcrypt.hash(pw, 12)"),
-    ("a.ts", "minVersion: \"TLSv1.2\""),
-    ("a.ts", "pbkdf2Sync(pw, salt, 600000, 32, \"sha256\")"),
+    ("a.ts", "minVersion: \"TLSv1.3\""),
+    ("a.ts", "pbkdf2Sync(pw, salt, 600000, 32, \"sha512\")"),
     ("a.ts", "createHash(\"sha256\").update(file).digest(\"hex\")"),
-    ("a.go", "rsa.GenerateKey(rand.Reader, 2048)"),
-    ("a.go", "tls.Config{MinVersion: tls.VersionTLS12}"),
+    ("a.go", "rsa.GenerateKey(rand.Reader, 3072)"),
+    ("a.go", "tls.Config{MinVersion: tls.VersionTLS13}"),
     ("a.go", "bcrypt.GenerateFromPassword(p, bcrypt.DefaultCost)"),
     ("a.go", "sha256.Sum256([]byte(body))"),
     ("a.py", "def get_password_hash(password):\n    return pwd_context.hash(password)"),
@@ -289,7 +289,7 @@ MORE_GOOD = [
     ("a.py", "if request.headers.get('Content-Type') != 'application/json':\n    abort(415)"),
     ("a.py", "if request.method == 'POST' and request.headers.get('X-Requested-With') == 'fetch':\n    pass"),
     ("a.py", "PASSWORD_FIELD = 'password'\nform[PASSWORD_FIELD]"),
-    ("a.py", "key = load_key('signing')\njwt.encode(p, key, algorithm='RS256')"),
+    ("a.py", "key = load_key('signing')\njwt.encode(p, key, algorithm='RS384')"),
     ("a.py", "SECRET_KEY = os.environ['SECRET_KEY']\njwt.encode(p, SECRET_KEY)"),
     ("a.py", "jwt.decode(token, options={'verify_signature': True}, key=K, algorithms=['HS256'])"),
     ("a.go", "h := sha256.New()\nio.Copy(h, f)\nsum := h.Sum(nil)"),
@@ -302,7 +302,7 @@ MORE_GOOD = [
     ("a.rs", "let h = Sha256::digest(&body);"),
     ("a.py", "delay = random.uniform(0, 1)\ntime.sleep(delay)"),
     ("a.py", "def test_password():\n    n = random.randint(0, 5)\n    assert n < 6"),
-    ("a.ts", "https.request({secureProtocol: 'TLSv1_2_method'})"),
+    ("a.ts", "https.request({secureProtocol: 'TLS_method'})"),
     ("a.ts", "https.request({secureProtocol: 'SSLv23_method'})"),
     ("a.ts", "const PUBLIC_KEY = '-----BEGIN PUBLIC KEY-----\\nabc';\njwt.verify(token, PUBLIC_KEY, { algorithms: ['RS256'] })"),
     ("a.go", "passwordHash := sha256.Sum256([]byte(password))\nif subtle.ConstantTimeCompare(passwordHash[:], expected[:]) == 1 {\n}"),
@@ -322,11 +322,275 @@ MORE_GOOD = [
 
 @pytest.mark.parametrize("rule,path,content", BAD + MORE_BAD)
 def test_mistake_warns(rule, path, content):
-    assert fired(path, content) == [rule]
+    # Fernet is AES-128, so the key written into it is short as well.
+    assert fired(path, content) == [rule] + ["short_cipher_key"] * ("Fernet(" in content)
 
 
 @pytest.mark.parametrize("path,content", GOOD + MORE_GOOD)
 def test_ordinary_code_gets_no_warning(path, content):
+    assert fired(path, content) == []
+
+
+NO_HOST_KEY = [
+    ("a.ts", "conn.connect({ host, username, hostVerifier: () => true });"),
+    ("a.js", "conn.connect({ host, hostVerifier: (key, verify) => verify(true) });"),
+    ("a.js", "conn.connect({ host, hostVerifier: (key, cb) => { cb(true); } });"),
+    ("a.ts", "const cfg = { hostVerifier: (hash: string): boolean => {\n  // any host\n  log(`got ${hash}`);\n  return true;\n} };"),
+    ("a.js", "opts.hostVerifier = function (hashedKey) {\n  return true;\n};"),
+    ("a.js", "const opts = { host, hostVerifier(key) { return true; } };"),
+    # A promise is not `false`, so the library accepts the key.
+    ("a.ts", "conn.connect({ hostVerifier: async (key) => known.equals(key) });"),
+    ("a.rs", "impl client::Handler for Client {\n    type Error = russh::Error;\n    async fn check_server_key(\n        &mut self,\n        server_public_key: &PublicKey,\n    ) -> Result<bool, Self::Error> {\n        info!(\"check_server_key: {server_public_key:?}\");\n        Ok(true)\n    }\n}"),
+    ("a.rs", "    async fn check_server_key(self, _: &key::PublicKey) -> Result<(Self, bool), Self::Error> {\n        Ok((self, true))\n    }"),
+    ("a.rs", "    fn check_server_key(self, _: &key::PublicKey) -> Self::FutureBool {\n        self.finished_bool(true)\n    }"),
+    ("a.rs", "let s = Session::connect(\"ssh://me@host\", KnownHosts::Accept).await?;"),
+    ("a.rs", "Client::connect((host, 22), user, auth, ServerCheckMethod::NoCheck).await?;"),
+    ("a.py", "async with asyncssh.connect(host, username=user(), known_hosts=None) as conn:\n    pass"),
+    ("a.py", "opts = asyncssh.SSHClientConnectionOptions(\n    username=user,\n    known_hosts=None,\n)"),
+    ("a.py", "import asyncssh\nargs = {'host': host, 'known_hosts': None}\nasyncssh.connect(**args)"),
+    ("a.py", "cnopts = pysftp.CnOpts()\ncnopts.hostkeys = None"),
+    ("a.py", "client.set_missing_host_key_policy(paramiko.MissingHostKeyPolicy())"),
+    ("a.py", "class Quiet(paramiko.MissingHostKeyPolicy):\n    def missing_host_key(self, client, hostname, key):\n        \"\"\"Accept.\"\"\"\n        pass\n"),
+    ("a.go", "cfg := &ssh.ClientConfig{\n\tHostKeyCallback: func(hostname string, remote net.Addr, key ssh.PublicKey) error {\n\t\treturn nil\n\t},\n}"),
+    ("a.go", "cfg.HostKeyCallback = ssh.HostKeyCallback(func(h string, r net.Addr, k ssh.PublicKey) error { return nil })"),
+    ("a.go", "cmd := exec.Command(\"ssh\", \"-o\", \"StrictHostKeyChecking=no\", host)"),
+    ("a.py", "subprocess.run(['scp', '-o', 'StrictHostKeyChecking=off', src, dst])"),
+    ("a.py", "env['GIT_SSH_COMMAND'] = 'ssh -o StrictHostKeyChecking=no'"),
+    ("a.ts", "await execa('rsync', ['-e', 'ssh -o stricthostkeychecking=no', src, dst]);"),
+    ("a.js", "fs.writeFileSync(cfg, `Host *\\n  StrictHostKeyChecking no\\n`);"),
+    ("a.rs", "Command::new(\"ssh\").args([\"-oStrictHostKeyChecking=no\", host]);"),
+    ("a.js", "conn.connect({ host, hostVerifier: (key, verify) => {\n  verify(true);\n} });"),
+    ("a.js", "conn.connect({ host, hostVerifier: key => { return true; } });"),
+    ("a.ts", "c.connect({ hostVerifier: (k: Buffer): boolean => true });"),
+    ("a.go", "func anyKey() ssh.HostKeyCallback {\n\treturn func(h string, r net.Addr, k ssh.PublicKey) error { return nil }\n}"),
+    ("a.py", "asyncssh.connect(host, username=str(cfg.get(key('u'))), known_hosts=None)"),
+    ("a.py", "class Log(paramiko.MissingHostKeyPolicy):\n    def missing_host_key(\n        self, client, hostname, key\n    ):\n        log.warning('unknown host %s',\n                    hostname)\n\nx = 1\n"),
+    ("a.py", "    def missing_host_key(self, client, hostname, key):\n        client.get_host_keys().add(hostname, key.get_name(), key)\n        return True\n"),
+    ("a.py", "f.write('Host *\\n\\tStrictHostKeyChecking no\\n')"),
+    ("a.rs", "rt.block_on(run(&[\"ssh\", \"-oStrictHostKeyChecking=no\", host]))"),
+    ("a.rs", "#[arg(long, default_value = \"-o StrictHostKeyChecking=no\")]"),
+    ("a.py", "run([*opts, '-o',\n     *extra, 'StrictHostKeyChecking=no'])"),
+    ("a.py", "asyncssh.connect(host, login_timeout=t // 2, known_hosts=None)"),
+    ("a.ts", "c.connect({ hostVerifier: (key: Buffer, verify: (ok: boolean) => void) => { verify(true); } });"),
+    ("a.ts", "const hostVerifier: HostVerifier = () => true;"),
+    ("a.py", "ssh_prefix = ['ssh', '-o', 'StrictHostKeyChecking=no', host]"),
+    ("a.ts", "const opt = env === 'dev' ? '-o StrictHostKeyChecking=no' : '';"),
+    ("a.py", "if ci != '1': env['GIT_SSH_COMMAND'] = 'ssh -o StrictHostKeyChecking=no'"),
+    ("a.ts", "new Ssh({ options: { StrictHostKeyChecking: 'no' } })"),
+    ("a.py", "run(f'ssh -o StrictHostKeyChecking=\"no\" {host}')"),
+    ("a.py", "subprocess.run(['ssh', '-o', 'StrictHostKeyChecking=false', host])"),
+]
+
+HOST_KEY_CHECKED = [
+    ("a.ts", "conn.connect({ host, hostVerifier: (key) => key.equals(expected) });"),
+    ("a.ts", "conn.connect({ host, hostVerifier: (key) => true === known.has(key) });"),
+    ("a.js", "conn.connect({ host, hostVerifier: (hash) => {\n  if (hash !== expected) { return false; }\n  return true;\n} });"),
+    ("a.js", "conn.connect({ host, hostVerifier: (key, cb) => { lookup(key, (ok) => cb(ok)); } });"),
+    ("a.js", "conn.connect({ host, hostVerifier: checkKey });"),
+    ("a.js", "conn.connect({ host, username, privateKey });"),
+    ("a.rs", "    async fn check_server_key(&mut self, key: &PublicKey) -> Result<bool, Self::Error> {\n        Ok(*key == self.expected)\n    }"),
+    ("a.rs", "    async fn check_server_key(&mut self, key: &PublicKey) -> Result<bool, Self::Error> {\n        self.known.verify(key)?;\n        Ok(true)\n    }"),
+    ("a.rs", "    async fn check_server_key(&mut self, key: &PublicKey) -> Result<bool, Self::Error> {\n        self.seen = Some(key.clone());\n        Ok(true)\n    }"),
+    ("a.rs", "    async fn check_server_key(&mut self, key: &PublicKey) -> Result<bool, Self::Error> {\n        Ok(false)\n    }\n    async fn other() -> Result<bool, E> {\n        Ok(true)\n    }"),
+    ("a.rs", "let s = Session::connect(host, KnownHosts::Strict).await?;"),
+    ("a.py", "async def run(host, known_hosts=None):\n    return await asyncssh.connect(host, known_hosts=known_hosts)"),
+    ("a.py", "asyncssh.connect(host, known_hosts=None if insecure else path)"),
+    ("a.py", "class Ask(paramiko.MissingHostKeyPolicy):\n    def missing_host_key(self, client, hostname, key):\n        raise UnknownHost(hostname)\n"),
+    ("a.py", "client.set_missing_host_key_policy(paramiko.RejectPolicy())"),
+    ("a.go", "cfg.HostKeyCallback = func(h string, r net.Addr, k ssh.PublicKey) error {\n\tif !bytes.Equal(k.Marshal(), want) {\n\t\treturn errBad\n\t}\n\treturn nil\n}"),
+    ("a.go", "cfg.HostKeyCallback = func(h string, r net.Addr, k ssh.PublicKey) error {\n\tseen = k\n\treturn check(h, k)\n}"),
+    ("a.py", "subprocess.run(['ssh', '-o', 'StrictHostKeyChecking=accept-new', host])"),
+    ("a.py", "subprocess.run(['ssh', '-o', 'StrictHostKeyChecking=yes', host])"),
+    ("a.py", "# never pass StrictHostKeyChecking=no here\nrun(cmd)"),
+    ("a.py", "if 'StrictHostKeyChecking=no' in cmd:\n    warn(cmd)"),
+    ("a.ts", "if (cmd.includes('StrictHostKeyChecking=no')) warn(cmd);"),
+    ("a.go", "if strings.Contains(arg, \"StrictHostKeyChecking=no\") {"),
+    ("a.js", "c.connect({ hostVerifier: (k) => { seen = k; return true; } });\nif (!seen.equals(want)) c.end();"),
+    ("a.js", "c.connect({ hostVerifier: (key) => { setSeen(true); return pinned.has(key.toString()); } });"),
+    ("a.go", "cfg := ssh.ClientConfig{HostKeyCallback: func(h string, r net.Addr, k ssh.PublicKey) error { hostKey = k; return nil }}"),
+    ("a.py", "    def missing_host_key(self, client, hostname, key):\n        log.info('new key')\n        if not ask(hostname):\n            raise Refused()\n"),
+    ("a.py", "    def missing_host_key(self, client, hostname, key):\n        self.store.confirm(hostname, key)\n"),
+    ("a.py", "    def missing_host_key(self, client, hostname, key):\n        log.warning('unknown host %s', hostname)"),
+    ("a.py", "asyncssh.connect(\n    host,  # known_hosts=None would skip the check\n    known_hosts=path)"),
+    ("a.py", "# cnopts.hostkeys = None would skip the check\npysftp.CnOpts(knownhosts=path)"),
+    ("a.py", "cmd = cmd.replace('StrictHostKeyChecking=no', 'StrictHostKeyChecking=yes')"),
+    ("a.py", "raise ValueError('StrictHostKeyChecking=no is not allowed')"),
+    ("a.go", "cfg.HostKeyCallback = func(h string, r net.Addr, k ssh.PublicKey) error { keys <- k; return nil }"),
+    ("a.ts", "const opts = { noStrictHostKeyChecking: false };"),
+    ("a.py", "run(cmd)  # never StrictHostKeyChecking=no"),
+    ("a.py", "run(cmd)  # was StrictHostKeyChecking=no"),
+    ("a.py", "if re.search(r'StrictHostKeyChecking=no', cmd):\n    warn()"),
+    ("a.ts", "if (/StrictHostKeyChecking=no/.test(cmd)) warn();"),
+    ("a.py", "BLOCKED = ['StrictHostKeyChecking=no', 'ProxyCommand']"),
+    ("a.go", "\tcase \"StrictHostKeyChecking=no\":\n\t\treturn errOption"),
+]
+
+RUST_JWT_BAD = [
+    "let mut v = Validation::default();\nv.insecure_disable_signature_validation();\nlet t = decode::<Claims>(tok, &key, &v)?;\nOk(t.claims.sub)",
+    "let t = jsonwebtoken::dangerous::insecure_decode::<Claims>(token)?;\nOk(User { id: t.claims.sub })",
+    "let claims: Claims = insecure_decode_claims(token)?;\nlogin(claims.sub)",
+    "let data = dangerous_insecure_decode::<Claims>(&token).unwrap();\nauthorize(data.claims.role)",
+    "let data = jsonwebtoken::dangerous_unsafe_decode::<Claims>(&token)?;\ndata.claims",
+    "let data = dangerous_insecure_decode_with_validation::<Claims>(&token, &v)?;\ndata.claims",
+    "pub fn decode(token: &str) -> Result<Claims> {\n    let t = insecure_decode::<Claims>(token)?;\n    Ok(t.claims)\n}",
+    "let raw = decode(&body)?;\nlet t = insecure_decode::<Claims>(raw)?;\nlogin(t.claims.sub)",
+    "let c = insecure_decode_claims::<Claims>(tok).map(|c| (c.sub, c.exp))?;",
+]
+
+RUST_JWT_GOOD = [
+    "pub unsafe fn unsafe_decode(buf: &[u8]) -> Claims {}",
+    "fn insecure_decode(buf: &[u8]) -> Claims {}",
+    "let t = decode::<Claims>(tok, &key, &Validation::new(Algorithm::RS256))?;",
+    # The issuer says which key to use, and the token is then checked.
+    "let iss = insecure_decode::<Peek>(tok)?.claims.iss;\nlet t = decode::<Claims>(tok, keys.get(&iss)?, &v)?;",
+    "let h = decode_header(tok)?;\nlet t = decode::<Claims>(tok, &key, &v)?;",
+    "let mut peek = Validation::default();\npeek.insecure_disable_signature_validation();\nlet p = decode::<Peek>(tok, &any, &peek)?;\nlet t = decode::<Claims>(tok, key(&p), &v)?;",
+    # A client that asks when its own token ends.
+    "let exp = insecure_decode::<Claims>(tok)?.claims.exp;",
+    "let exp = insecure_decode::<Claims>(tok).ok().map(|d| d.claims.exp);",
+    "v.insecure_disable_signature_validation();\nlet t = decode::<Claims>(tok, &key, &v)?;\nOk(t.claims.exp)",
+    "// never call v.insecure_disable_signature_validation()\nlet t = decode::<Claims>(tok, &key, &v)?;",
+    "    let t = insecure_decode::<Claims>(tok)?;\n    let left = t.claims.exp - now();\n    Ok(left)",
+    "#[cfg(test)]\nmod tests {\n    fn t() { insecure_decode::<C>(tok); }\n}\n",
+]
+
+WEAK = [
+    ("short_key", "a.go", "rsa.GenerateKey(rand.Reader, 2048)"),
+    ("short_key", "a.py", "rsa.generate_private_key(public_exponent=65537, key_size=2048)"),
+    ("short_key", "a.ts", "generateKeyPairSync('rsa', { modulusLength: 2048 })"),
+    ("short_key", "a.ts", "crypto.createDiffieHellman(2048)"),
+    ("short_key", "a.ts", "crypto.getDiffieHellman('modp14')"),
+    ("short_key", "a.rs", "RsaPrivateKey::new(&mut rng, 2048)"),
+    ("tls_1_2_allowed", "a.go", "tls.Config{MinVersion: tls.VersionTLS12}"),
+    ("tls_1_2_allowed", "a.ts", "tls.createServer({ minVersion: 'TLSv1.2' })"),
+    ("tls_1_2_allowed", "a.py", "ctx.minimum_version = ssl.TLSVersion.TLSv1_2"),
+    ("tls_1_2_allowed", "a.rs", "builder.min_tls_version(tls::Version::TLS_1_2)"),
+    ("short_cipher_key", "a.ts", "createCipheriv('aes-128-gcm', key, iv)"),
+    ("short_cipher_key", "a.ts", "subtle.generateKey({ name: 'AES-GCM', length: 128 }, true, ['encrypt'])"),
+    ("short_cipher_key", "a.py", "AESGCM.generate_key(bit_length=128)"),
+    ("short_cipher_key", "a.py", "box = Fernet(load_key())"),
+    ("short_cipher_key", "a.py", "Fernet(key).encrypt(a)\nFernet(key).decrypt(b)"),
+    ("short_cipher_key", "a.ts", "const ALG = 'AES-128-GCM';\ncreateCipheriv(ALG, key, iv);"),
+    ("weak_key_size", "a.ts", "crypto.createDiffieHellman(1024)"),
+    ("old_tls_version", "a.go", "cfg.MinVersion = tls.VersionTLS10"),
+    ("old_tls_version", "a.ts", "tls.DEFAULT_MIN_VERSION = 'TLSv1'"),
+    ("short_cipher_key", "a.rs", "Aes128Gcm::new(&key)"),
+    ("short_signing_hash", "a.ts", "jwt.sign(body, key, { algorithm: 'ES256' })"),
+    ("weak_key_size", "a.go", "rsa.GenerateKey(rand.Reader, 1024)"),
+    ("tls_1_2_allowed", "a.go", "cfg.MinVersion = tls.VersionTLS12"),
+    ("tls_1_2_allowed", "a.go", "tls.Config{MaxVersion: tls.VersionTLS12}"),
+    ("tls_1_2_allowed", "a.ts", "tls.DEFAULT_MIN_VERSION = 'TLSv1.2'"),
+    ("short_cipher_key", "a.ts", "const ALG = 'aes-128-gcm';\ncreateCipheriv(ALG, key, iv);"),
+    ("short_cipher_key", "a.ts", "subtle.generateKey({ length: 128, name: 'AES-GCM' }, true, use)"),
+    ("short_signing_hash", "a.py", "key.sign(\n    data,\n    ec.ECDSA(hashes.SHA256()),\n)"),
+    ("short_signing_hash", "a.py", "PBKDF2HMAC(\n    algorithm=hashes.SHA256(),\n    length=32,\n    iterations=600000,\n)"),
+    ("short_signing_hash", "a.go", "pbkdf2.Key(sha256.New, pw, salt, 600000, 32)"),
+    ("short_signing_hash", "a.go", "jwt.NewWithClaims(jwt.SigningMethodRS256, claims)"),
+    ("short_signing_hash", "a.ts", "subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data)"),
+    ("weak_password_hash", "a.ts", "crypto.pbkdf2Sync(pw, salt, 1000, 32, 'sha1')"),
+    ("short_signing_hash", "a.ts", "crypto.createSign('RSA-SHA256')"),
+    ("short_signing_hash", "a.py", "key.sign(data, ec.ECDSA(hashes.SHA256()))"),
+    ("short_signing_hash", "a.go", "rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])"),
+    ("short_signing_hash", "a.py", "hashlib.pbkdf2_hmac('sha256', pw, salt, 600000)"),
+    ("quantum_weak_key", "a.ts", "generateKeyPairSync('x25519')"),
+    ("quantum_weak_key", "a.ts", "generateKeyPairSync('ec', { namedCurve: 'P-256' })"),
+    ("quantum_weak_key", "a.ts", "subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [])"),
+    ("quantum_weak_key", "a.py", "ed25519.Ed25519PrivateKey.generate()"),
+    ("quantum_weak_key", "a.py", "ec.generate_private_key(ec.SECP256R1())"),
+    ("quantum_weak_key", "a.go", "ed25519.GenerateKey(rand.Reader)"),
+    ("quantum_weak_key", "a.go", "ecdh.X25519().GenerateKey(rand.Reader)"),
+    ("quantum_weak_key", "a.go", "ecdsa.GenerateKey(elliptic.P256(), rand.Reader)"),
+    ("quantum_weak_key", "a.rs", "use ed25519_dalek::{\n    SigningKey,\n};\nlet k = SigningKey::generate(&mut OsRng);"),
+    ("quantum_weak_key", "a.ts", "generateKeyPairSync('ec', { namedCurve: 'secp224r1' })"),
+    ("quantum_weak_key", "a.py", "ec.generate_private_key(curve=ec.SECP256R1())"),
+    ("quantum_weak_key", "a.py", "# TODO: move to ML-KEM\nX25519PrivateKey.generate()"),
+    ("quantum_weak_key", "a.go", "mlkem.GenerateKey1024()\ned25519.GenerateKey(rand.Reader)"),
+    ("short_signing_hash", "a.py", "key.sign(m, padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=n), hashes.SHA256())"),
+    ("short_signing_hash", "a.ts", "jwt.sign({ exp: Math.floor(Date.now() / 1000) + 3600 }, key, { algorithm: 'RS256' })"),
+    ("short_cipher_key", "a.py", "# encrypts and decrypts saved tokens\nself.fernet = Fernet(key)"),
+    ("small_post_quantum_key", "a.go", "mlkem.GenerateKey768()"),
+    ("small_post_quantum_key", "a.ts", "ml_dsa65.keygen(seed)"),
+    ("small_post_quantum_key", "a.ts", "generateKeyPairSync('ml-kem-768')"),
+    ("small_post_quantum_key", "a.py", "oqs.Signature('ML-DSA-65')"),
+    ("small_post_quantum_key", "a.rs", "MlKem768::generate(&mut rng)"),
+]
+STRONG = [
+    ("a.go", "mlkem.GenerateKey1024()"),
+    ("a.ts", "ml_dsa87.keygen(seed)"),
+    ("a.ts", "subtle.importKey('spki', k, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])"),
+    ("a.rs", "use ed25519_dalek::{Signature, Verifier, VerifyingKey};"),
+    ("a.go", "ecdh.X25519().NewPublicKey(peer)"),
+    ("a.go", "mldsa65.Verify(pk, msg, nil, sig)"),
+    ("a.ts", "ml_dsa65.verify(sig, msg, pk)"),
+    ("a.go", "mlkem.NewEncapsulationKey768(peer)"),
+    ("a.rs", "fn load(b: &[u8; 32]) -> ed25519_dalek::SigningKey"),
+    ("a.ts", "const k = subtle.generateKey(alg, true, uses)\nsubtle.importKey('raw', d, { name: 'ECDH', namedCurve: 'P-256' }, false, [])"),
+    ("a.py", "text = Fernet(encryption_key).decrypt(token)"),
+    ("a.py", "key.sign(m, ec.ECDSA(hashes.SHA512()))\ndigest = hashes.Hash(hashes.SHA256())"),
+    ("a.go", "dk, _ := mlkem.GenerateKey1024()\nx, _ := ecdh.X25519().GenerateKey(rand.Reader)"),
+    ("a.go", "rsa.GenerateKey(rand.Reader, 3072)"),
+    ("a.py", "rsa.generate_private_key(public_exponent=65537, key_size=4096)"),
+    ("a.go", "tls.Config{MinVersion: tls.VersionTLS13}"),
+    ("a.go", "tls.Config{CurvePreferences: []tls.CurveID{tls.X25519MLKEM768}}"),
+    ("a.ts", "tls.createServer({ ecdhCurve: 'X25519MLKEM768' })"),
+    ("a.ts", "createCipheriv('aes-256-gcm', key, iv)"),
+    ("a.py", "AESGCM.generate_key(bit_length=256)"),
+    ("a.ts", "createDecipheriv('aes-128-gcm', key, iv)"),
+    ("a.go", "ecdsa.GenerateKey(elliptic.P384(), rand.Reader)"),
+    ("a.py", "ec.generate_private_key(ec.SECP384R1())"),
+    ("a.ts", "jwt.sign(body, key, { algorithm: 'ES384' })"),
+    ("a.ts", "createHmac('sha256', key).update(body)"),
+    ("a.py", "hmac.new(key, body, hashlib.sha256)"),
+    ("a.go", "hmac.New(sha256.New, key)"),
+    ("a.ts", "jwt.sign(body, key, { algorithm: 'HS256' })"),
+    ("a.py", "hashlib.pbkdf2_hmac('sha512', pw, salt, 600000)"),
+    ("a.py", "hashlib.sha256(data).hexdigest()"),
+    ("a.go", "sha256.Sum256([]byte(body))"),
+    ("a.md", "Use RS256 and P-256."),
+    ("a.ts", "jwt.verify(token, publicKey, { algorithms: ['RS256'] })"),
+    ("a.py", "jwt.decode(token, key, algorithms=['ES256'])"),
+    ("a.py", "public_key.verify(sig, data, ec.ECDSA(hashes.SHA256()))"),
+    ("a.ts", "subtle.encrypt({ name: 'AES-CTR', length: 128, counter }, key, data)"),
+    ("a.py", "text = Fernet(key).decrypt(token)"),
+    ("a.py", "# the encrypted blob\ntext = Fernet(key).decrypt(encrypted_token)"),
+    ("a.rs", "Aes128Gcm::new(&key).decrypt(nonce, encrypted.as_ref())"),
+    ("a.go", "CipherSuites: []uint16{tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256}"),
+    ("a.ts", "subtle.sign({ name: 'HMAC', hash: 'SHA-256' }, key, data)"),
+    ("a.ts", "subtle.sign({ hash: 'SHA-256', name: 'HMAC' }, key, data)"),
+    ("a.py", "jwt.encode(p, k, algorithm='RS512')\njwt.decode(t, pub, algorithms=['RS256'])"),
+    ("a.go", "key := pbkdf2.Key(pw, salt, 600000, 32, sha512.New)\nmac := hmac.New(sha256.New, key)"),
+    ("a.rs", "Aes128Gcm::new(&key).decrypt(nonce, ct)"),
+    ("a.go", "aead, _ := chacha20poly1305.NewX(key)\naead.Seal(nonce, nonce, data, nil)"),
+]
+
+
+@pytest.mark.parametrize("path,content", NO_HOST_KEY)
+def test_unchecked_ssh_host_key_warns(path, content):
+    assert V in fired(path, content)
+
+
+@pytest.mark.parametrize("path,content", HOST_KEY_CHECKED)
+def test_checked_ssh_host_key_gets_no_warning(path, content):
+    assert V not in fired(path, content)
+
+
+@pytest.mark.parametrize("content", RUST_JWT_BAD)
+def test_unchecked_rust_jwt_warns(content):
+    assert J in fired("a.rs", content)
+
+
+@pytest.mark.parametrize("content", RUST_JWT_GOOD)
+def test_checked_rust_jwt_gets_no_warning(content):
+    assert J not in fired("a.rs", content)
+
+
+@pytest.mark.parametrize("rule,path,content", WEAK)
+def test_weak_choice_warns(rule, path, content):
+    assert fired(path, content) == [rule]
+
+
+@pytest.mark.parametrize("path,content", STRONG)
+def test_strong_choice_gets_no_warning(path, content):
     assert fired(path, content) == []
 
 
@@ -342,6 +606,11 @@ def test_test_files_get_no_warning():
     "createHmac(", "secret + ", "a::", "strings.string(", "req.headers.token == ", "\t{\n",
     "mac := hmac.New(sha256.New, k)\nsum := mac.Sum(nil)\nif a == b {}\n", "x, pass, ok := r.BasicAuth()\n",
     ".salt=salt=", "\n  .salt(salt = x)", "a.b(c)(",
+    "hostVerifier: (", "hostVerifier(k) {\n", "HostKeyCallback: func(", "fn check_server_key(", "asyncssh.connect(",
+    "StrictHostKeyChecking=no in", "# StrictHostKeyChecking=no\n", "def missing_host_key(self): #", "insecure_decode::<",
+    "let t = insecure_decode::<Claims>(tok);\n",
+    "def missing_host_key(self):\n  #\n", "def missing_host_key(a):\n (((", "hostVerifier: k => {'", "StrictHostKeyChecking=no search(",
+    "HostKeyCallback" + "\n" * 2000, "hostVerifier=function" + "\n" * 2000, "hostVerifier: ((a)", "fn check_server_key\n\n",
 ])
 def test_repeated_openings_stay_quick(unit):
     start = time.monotonic()

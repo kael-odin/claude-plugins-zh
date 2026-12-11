@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-10T09:23:32-08:00",
+  "generatedAt": "2026-12-11T08:27:58-08:00",
   "upstream": {
     "repo": "https://github.com/anthropics/claude-plugins-official",
-    "sha": "6500559ac0c6b14675505d038eb7a42e96efadb8",
+    "sha": "c976f697a0dd0ea98e9836908c6954f490674239",
     "license": "Apache-2.0"
   },
   "marketplace": {

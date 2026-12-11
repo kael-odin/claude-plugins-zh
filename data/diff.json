@@ -1,22 +1,19 @@
 {
-  "from": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2",
-  "to": "6500559ac0c6b14675505d038eb7a42e96efadb8",
-  "generatedAt": "2026-12-10T09:23:32-08:00",
+  "from": "6500559ac0c6b14675505d038eb7a42e96efadb8",
+  "to": "c976f697a0dd0ea98e9836908c6954f490674239",
+  "generatedAt": "2026-12-11T08:27:58-08:00",
   "firstSync": false,
   "plugins": {
     "added": [
       "security-guidance"
     ],
     "modified": [
+      "champion-kit",
       "security-guidance"
     ],
-    "removed": [
-      "security-guidance"
-    ]
+    "removed": []
   },
   "files": {
-    "removed": [
-      "plugins/security-guidance/tests/test_named_folders.py"
-    ]
+    "removed": []
   }
 }
