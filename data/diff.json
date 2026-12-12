@@ -1,16 +1,11 @@
 {
-  "from": "6500559ac0c6b14675505d038eb7a42e96efadb8",
+  "from": "c976f697a0dd0ea98e9836908c6954f490674239",
   "to": "c976f697a0dd0ea98e9836908c6954f490674239",
   "generatedAt": "2026-12-11T08:27:58-08:00",
   "firstSync": false,
   "plugins": {
-    "added": [
-      "security-guidance"
-    ],
-    "modified": [
-      "champion-kit",
-      "security-guidance"
-    ],
+    "added": [],
+    "modified": [],
     "removed": []
   },
   "files": {
