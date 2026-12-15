@@ -1,11 +1,15 @@
 {
-  "from": "c976f697a0dd0ea98e9836908c6954f490674239",
-  "to": "5d3e5a8b03bcf2b1bcac9e814d85779788f2871a",
-  "generatedAt": "2026-12-14T11:13:26-08:00",
+  "from": "5d3e5a8b03bcf2b1bcac9e814d85779788f2871a",
+  "to": "2495147df4e7bba2ecf3365c8ddd2a5e0e3bf7c5",
+  "generatedAt": "2026-12-15T11:58:48-08:00",
   "firstSync": false,
   "plugins": {
-    "added": [],
+    "added": [
+      "security-guidance"
+    ],
     "modified": [
+      "claude-for-manufacturing",
+      "mcp-tunnels",
       "security-guidance"
     ],
     "removed": []
